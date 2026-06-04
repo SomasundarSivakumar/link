@@ -559,6 +559,10 @@
       Link Cards
       <span id="cards-count" style="margin-left:auto;font-size:10px;background:rgba(0,180,180,0.15);color:#2dd4d4;padding:2px 7px;border-radius:99px;font-weight:600;">0</span>
     </div>
+    <div class="nav-item" id="tab-github-btn">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      GitHub Sync
+    </div>
 
     <div class="sidebar-spacer"></div>
 
@@ -728,6 +732,44 @@
         </button>
       </div>
       <div class="cards-grid" id="admin-cards-list"></div>
+    </section>
+
+    <!-- ── GITHUB SYNC TAB ── -->
+    <section id="github-tab" style="display: none;">
+      <div class="page-header">
+        <div class="page-title">GitHub Sync Settings</div>
+        <div class="page-sub">Configure direct git commits to save changes live on Vercel, Netlify, or other hosts.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="grid-col">
+          <div class="panel">
+            <div class="panel-title">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              GitHub Configuration
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="field" style="flex-direction:row; align-items:center; gap:10px;">
+                <input type="checkbox" id="github-sync-enable" style="width:20px;height:20px;cursor:pointer;">
+                <label for="github-sync-enable" style="cursor:pointer; margin-top:2px; font-size:12px; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px;">Enable Live Sync to GitHub</label>
+              </div>
+              <div class="field">
+                <label for="github-token-input">GitHub Personal Access Token (PAT)</label>
+                <input type="password" id="github-token-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+                <span style="font-size:11px;color:var(--text-muted);line-height:1.4;">Requires <code>repo</code> write permission to commit back to your repository. This token is saved only in your local browser storage.</span>
+              </div>
+              <div class="field">
+                <label for="github-repo-input">Repository Name</label>
+                <input type="text" id="github-repo-input" placeholder="e.g. SomasundarSivakumar/link">
+              </div>
+              <div class="field">
+                <label for="github-branch-input">Branch</label>
+                <input type="text" id="github-branch-input" placeholder="e.g. main" value="main">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>

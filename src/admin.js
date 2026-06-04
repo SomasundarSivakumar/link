@@ -30,9 +30,16 @@ const loginBtn         = document.getElementById('login-btn');
 
 const tabProfileBtn    = document.getElementById('tab-profile-btn');
 const tabCardsBtn      = document.getElementById('tab-cards-btn');
+const tabGithubBtn     = document.getElementById('tab-github-btn');
 const profileTab       = document.getElementById('profile-tab');
 const cardsTab         = document.getElementById('cards-tab');
+const githubTab        = document.getElementById('github-tab');
 const cardsCount       = document.getElementById('cards-count');
+
+const githubSyncEnable = document.getElementById('github-sync-enable');
+const githubTokenInput = document.getElementById('github-token-input');
+const githubRepoInput = document.getElementById('github-repo-input');
+const githubBranchInput = document.getElementById('github-branch-input');
 
 const ownerNameInput   = document.getElementById('owner-name-input');
 const pageTitleInput   = document.getElementById('page-title-input');
@@ -163,6 +170,7 @@ async function loadSiteConfig() {
   }
   populateProfileForm();
   renderAdminCards();
+  loadGitHubConfig();
 }
 
 // ── Populate form ─────────────────────────────────
@@ -367,15 +375,47 @@ cardModal.addEventListener('click', e => { if (e.target === cardModal) closeModa
 tabProfileBtn.addEventListener('click', () => {
   profileTab.style.display = 'block';
   cardsTab.style.display   = 'none';
+  githubTab.style.display  = 'none';
   tabProfileBtn.classList.add('active');
   tabCardsBtn.classList.remove('active');
+  tabGithubBtn.classList.remove('active');
 });
 tabCardsBtn.addEventListener('click', () => {
   cardsTab.style.display   = 'block';
   profileTab.style.display = 'none';
+  githubTab.style.display  = 'none';
   tabCardsBtn.classList.add('active');
   tabProfileBtn.classList.remove('active');
+  tabGithubBtn.classList.remove('active');
 });
+tabGithubBtn.addEventListener('click', () => {
+  githubTab.style.display  = 'block';
+  profileTab.style.display = 'none';
+  cardsTab.style.display   = 'none';
+  tabGithubBtn.classList.add('active');
+  tabProfileBtn.classList.remove('active');
+  tabCardsBtn.classList.remove('active');
+});
+
+// ── GitHub Sync Config Helpers ────────────────────
+function loadGitHubConfig() {
+  githubSyncEnable.checked = localStorage.getItem('github_sync_enable') === 'true';
+  githubTokenInput.value   = localStorage.getItem('github_token') || '';
+  githubRepoInput.value    = localStorage.getItem('github_repo') || 'SomasundarSivakumar/link';
+  githubBranchInput.value  = localStorage.getItem('github_branch') || 'main';
+}
+
+function saveGitHubConfig() {
+  localStorage.setItem('github_sync_enable', githubSyncEnable.checked);
+  localStorage.setItem('github_token', githubTokenInput.value.trim());
+  localStorage.setItem('github_repo', githubRepoInput.value.trim());
+  localStorage.setItem('github_branch', githubBranchInput.value.trim() || 'main');
+}
+
+githubSyncEnable.addEventListener('change', saveGitHubConfig);
+githubTokenInput.addEventListener('input',  saveGitHubConfig);
+githubRepoInput.addEventListener('input',   saveGitHubConfig);
+githubBranchInput.addEventListener('input', saveGitHubConfig);
 
 // ── Collect profile from form ─────────────────────
 function collectProfile() {
@@ -397,6 +437,78 @@ saveBtn.addEventListener('click', async () => {
   const orig = saveBtn.innerHTML;
   saveBtn.innerHTML = `<svg style="width:14px;height:14px;animation:spin 0.8s linear infinite" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Saving…`;
 
+  // If live sync is enabled, commit to GitHub
+  if (githubSyncEnable && githubSyncEnable.checked) {
+    const token = githubTokenInput.value.trim();
+    const repo = githubRepoInput.value.trim();
+    const branch = githubBranchInput.value.trim() || 'main';
+
+    if (!token || !repo) {
+      showToast('Set GitHub Token & Repo in GitHub Sync tab', 'error');
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = orig;
+      return;
+    }
+
+    try {
+      const url = `https://api.github.com/repos/${repo}/contents/public/site-data.json`;
+      
+      // Step 1: Get the current file's SHA (required by GitHub API to update an existing file)
+      let sha = null;
+      try {
+        const getRes = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (getRes.ok) {
+          const fileData = await getRes.json();
+          sha = fileData.sha;
+        } else if (getRes.status !== 404) {
+          throw new Error(`Failed to access file info (Status ${getRes.status})`);
+        }
+      } catch (err) {
+        throw new Error(`Could not access repository: ${err.message}`);
+      }
+
+      // Step 2: Commit the new content
+      const jsonContent = JSON.stringify(siteConfig, null, 2);
+      const base64Content = btoa(unescape(encodeURIComponent(jsonContent)));
+
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/vnd.github.v3+json'
+        },
+        body: JSON.stringify({
+          message: 'chore: update site-data.json from live admin panel',
+          content: base64Content,
+          sha: sha || undefined,
+          branch: branch
+        })
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json();
+        throw new Error(errData.message || `Git commit request failed (Status ${putRes.status})`);
+      }
+
+      showToast('Changes pushed to GitHub successfully! ✓');
+      localStorage.setItem('jakinsights_config', JSON.stringify(siteConfig));
+    } catch (err) {
+      console.error(err);
+      showToast(`GitHub Sync Error: ${err.message}`, 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = orig;
+    }
+    return;
+  }
+
+  // Fallback to local save-data endpoint (dev server)
   try {
     const res = await fetch('/api/save-data', {
       method: 'POST',
